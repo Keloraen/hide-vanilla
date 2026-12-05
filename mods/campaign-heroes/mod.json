@@ -18,7 +18,6 @@
   "name": "Скрыть: кампанейские герои"
  },
  "softDepends": [
-  "hota",
   "hota.heroes",
   "tears-of-ashan",
   "the-lost-tales"

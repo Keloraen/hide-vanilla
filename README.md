@@ -33,8 +33,21 @@ Nothing is deleted: vanilla objects are flagged, so the engine stops offering th
 ## Known interactions
 
 - **preserve-town** — incompatible with the `skills` submod: that town has a building offering a choice of vanilla secondary skills.
-- **campaign-heroes** — incompatible with the `campaign-heroes` submod by design: the mod exists to make those very heroes playable.
-- **hota**, **tears-of-ashan**, **the-lost-tales** — they re-enable some campaign heroes; the submod declares soft dependencies so its own setting is applied last and wins.
+- **campaign-heroes** (the standalone mod by avatar) — incompatible with our `campaign-heroes` submod by design: that mod exists to make those very heroes playable.
+- **the-lost-tales** — sets `special: false` on `catherine` and `roland`, i.e. puts those two back into the hero pool.
+- **tears-of-ashan** — sets `special: false` on nine campaign heroes (`catherine`, `roland`, `lordHaart`, `undeadHaart`, `xeron`, `mutare`, `boragus`, `kilgor`, `adrienne`).
+- **hota** → its `heroes` submod sets `special: false` on `lordHaart` and `undeadHaart`. (`hota.heroes.hotAcampaignHeroesInMaps` only unlocks HotA's own campaign heroes and is off by default, so it does not matter here.)
+- **hota.gameBalance.heroes** — patches the same heroes but only `specialty` and `texts`; the `special` flag is untouched.
+
+To make the hiding win over those mods, `campaign-heroes` declares them as soft dependencies, and so does `castle` — the only faction submod whose hero list overlaps (it hides `lordHaart`, which `hota.heroes` and `tears-of-ashan` re-enable). `softDepends` is exactly the supported tool for this: per `docs/modders/Mod_File_Format.md`, *"List of mods if they are enabled, should be loaded before this one. This mod will overwrite any conflicting items from its soft dependency mods"* — a soft dependency is only an ordering hint, so a mod that is not installed is simply ignored.
+
+Two caveats about `softDepends`:
+
+- If a listed mod is enabled but fails to load, everything waiting on it is dropped as well (`ModManager.cpp`: unresolved soft dependency → `WAITING`, and leftovers end up in `brokenMods`). Keep the list short and verified, which is why it names `hota.heroes` rather than the whole `hota`.
+- Ordering is not transitive across unrelated mods: a mod that re-enables a hero of a faction *other* than the one it is declared in is not covered. If you find such a case, add the mod to that faction's `softDepends`.
+
+Unlike a "ban" mod that deletes entities, this mod only flags them, so it cannot break a map or save that references vanilla content — that is the main reason to prefer it over disabling vanilla content by removal.
+
 - Maps made by hand (`.h3m`) carry their own lists of allowed heroes, creatures, artifacts and spells in the map header, and those take priority over this mod. Random maps and templates always follow it.
 
 ## Repository layout
@@ -63,3 +76,5 @@ Not chosen yet — contact the author before redistributing the artwork.
 Состоит из 14 независимых сабмодов (по одному на фракцию, плюс артефакты, вторичные навыки, заклинания и кампанейские герои); каждый включается и отключается в лаунчере отдельно.
 
 **Важно:** нужен хотя бы один мод, добавляющий существ, иначе пул случайных монстров опустеет и генерация карт остановится. Сабмод `spells` дополнительно требует мод заклинаний `new-old-spells-plus`.
+
+**Кампанейские герои:** `tears-of-ashan` (девять героев), `the-lost-tales` (`catherine`, `roland`) и `hota.heroes` (`lordHaart`, `undeadHaart`) ставят этим героям `special: false`, то есть возвращают их в игру. Чтобы скрытие побеждало, сабмоды `campaign-heroes` и `castle` объявляют их в `softDepends` — по документации движка это значит «загружаться после них и перекрывать их значения». Мод, которого нет в системе, при этом просто игнорируется. Подробности — в английском разделе выше.
